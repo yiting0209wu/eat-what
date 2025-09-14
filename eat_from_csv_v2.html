@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>要吃什麼？分類抽選器（使用 CSV 原始內容）</title>
+  <style>
+    body{font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;text-align:center;padding:30px;background:#fafafa;color:#222}
+    h1{margin-bottom:20px}
+    select,button{font-size:16px;padding:10px;margin:6px;border-radius:8px;border:1px solid #ddd}
+    button{cursor:pointer;font-weight:600}
+    button.primary{background:#f97316;color:#fff;border:none}
+    #result{margin-top:20px;font-size:22px;font-weight:700;color:#f97316}
+    ul{list-style:none;padding:0}
+    li{margin:2px 0}
+    .muted{color:#6b7280;font-size:12px;margin-top:8px}
+  </style>
+</head>
+<body>
+  <h1>今天要吃什麼？</h1>
+  <div>
+    <label for="category">選擇類別：</label>
+    <select id="category"></select>
+    <label><input type="checkbox" id="noRepeat" checked />抽過不重覆</label>
+    <button class="primary" id="drawBtn">抽一抽</button>
+    <button id="resetBtn">重置</button>
+  </div>
+  <div id="result">請選擇類別並抽選</div>
+  <h3>抽選歷史</h3>
+  <ul id="history"></ul>
+  <div class="muted">此版本直接內建 CSV 檔內容（逐列轉換，未更動任何餐廳名稱與分類）。</div>
+
+  <script>
+    // 直接嵌入 CSV 原始資料
+    const allData = [
+  {餐廳:"創義麵", 類型:"義式"},
+  {餐廳:"雲泰廚房", 類型:"泰式"},
+  {餐廳:"段純貞", 類型:"中式"},
+  {餐廳:"京星港式飲茶", 類型:"港式"},
+  {餐廳:"麥當勞", 類型:"速食"},
+  {餐廳:"麵匡匡", 類型:"日式"},
+  {餐廳:"覺旅咖啡", 類型:"早午餐"},
+  {餐廳:"CHIT CHAT Cafe", 類型:"早午餐"},
+  {餐廳:"天東86牛肉麵", 類型:"中式"},
+  {餐廳:"21風味館", 類型:"速食"},
+  {餐廳:"豆花", 類型:"點心"},
+  {餐廳:"福隆便當", 類型:"中式"},
+  {餐廳:"定食8", 類型:"日式"},
+  {餐廳:"樂華夜市", 類型:"小吃"},
+  {餐廳:"摩斯漢堡", 類型:"速食"},
+  {餐廳:"長田本庄軒", 類型:"日式"},
+  {餐廳:"吉野家", 類型:"日式"},
+  {餐廳:"麵匡匡", 類型:"日式"},
+  {餐廳:"爭鮮", 類型:"日式"},
+  {餐廳:"鮮芋仙", 類型:"點心"},
+  {餐廳:"Pizza Rock", 類型:"速食"},
+  {餐廳:"添好運", 類型:"港式"},
+  {餐廳:"麥當勞", 類型:"速食"},
+  {餐廳:"大埔鐵板燒", 類型:"中式"},
+  {餐廳:"創義麵", 類型:"義式"},
+  {餐廳:"黑面蔡滷春秋", 類型:"中式"},
+  {餐廳:"河內河粉", 類型:"越式"},
+  {餐廳:"Lazy Pasta", 類型:"義式"},
+  {餐廳:"瓦城", 類型:"泰式"},
+  {餐廳:"花月嵐", 類型:"日式"},
+  {餐廳:"黑丸嫩仙草", 類型:"點心"},
+  {餐廳:"陳家涼麵", 類型:"中式"},
+  {餐廳:"林記海南雞飯", 類型:"南洋"},
+  {餐廳:"洋城", 類型:"義式"},
+  {餐廳:"壽司郎", 類型:"日式"},
+  {餐廳:"韓江烤肉", 類型:"韓式"},
+  {餐廳:"春水堂", 類型:"中式"},
+  {餐廳:"太陽蕃茄拉麵", 類型:"日式"},
+  {餐廳:"于記杏仁燒", 類型:"點心"},
+  {餐廳:"貳樓", 類型:"義式"},
+  {餐廳:"品田牧場", 類型:"日式"},
+  {餐廳:"大埔鐵板燒", 類型:"中式"},
+  {餐廳:"永和豆漿大王", 類型:"宵夜"},
+  {餐廳:"喬品福州乾拌麵", 類型:"中式"},
+  {餐廳:"建弘雞肉飯", 類型:"中式"},
+  {餐廳:"肯德基", 類型:"速食"},
+  {餐廳:"潮味決", 類型:"中式"},
+  {餐廳:"福氣鍋燒麵", 類型:"中式"},
+  {餐廳:"吉品勝口味", 類型:"中式"},
+  {餐廳:"麥味登", 類型:"早午餐"},
+  {餐廳:"Sukiya", 類型:"日式"},
+  {餐廳:"Nagi 拉麵", 類型:"日式"},
+  {餐廳:"Vicoli 弄 義大利麵", 類型:"義式"},
+  {餐廳:"山西刀削麵", 類型:"中式"},
+  {餐廳:"夯・魯肉飯", 類型:"中式"},
+  {餐廳:"八方雲集", 類型:"中式"},
+  {餐廳:"晨間廚房", 類型:"早午餐"},
+  {餐廳:"禾食堂 | 定食•鍋物•燴飯•綿綿冰•飲品", 類型:"日式"},
+  {餐廳:"12mini", 類型:"火鍋"},
+  {餐廳:"東引小吃店", 類型:"小吃"}
+];
+
+    // 依照類型分組（完全使用原字串，不做轉換）
+    const categories = {};
+    allData.forEach(r => {
+      const key = r.類型;               // 不 trim、不改名
+      if(!categories[key]) categories[key] = [];
+      categories[key].push(r);
+    });
+
+    // 介面元素
+    const sel = document.getElementById('category');
+    const resultEl = document.getElementById('result');
+    const historyEl = document.getElementById('history');
+    const noRepeat = document.getElementById('noRepeat');
+
+    // 產生選單
+    const optAll = document.createElement('option');
+    optAll.value='__ALL__'; optAll.textContent='全部';
+    sel.appendChild(optAll);
+    Object.keys(categories).forEach(cat => {
+      const o = document.createElement('option');
+      o.value = cat; o.textContent = cat || '(未分類)';
+      sel.appendChild(o);
+    });
+
+    // 抽選狀態
+    let pool = [], history = [];
+
+    function applyFilter(){
+      const cat = sel.value;
+      pool = (cat === '__ALL__') ? [...allData] : [...(categories[cat] || [])];
+      history = [];
+      historyEl.innerHTML = '';
+      resultEl.textContent = '請選擇類別並抽選';
+    }
+
+    sel.addEventListener('change', applyFilter);
+
+    document.getElementById('drawBtn').addEventListener('click', () => {
+      if (pool.length === 0) { resultEl.textContent = '沒有可抽的餐廳'; return; }
+      const idx = Math.floor(Math.random() * pool.length);
+      const picked = pool[idx];
+      resultEl.textContent = `今天就吃 ➤ ${picked.餐廳}（${picked.類型}）`;
+      history.unshift(picked);
+      const li = document.createElement('li');
+      li.textContent = `${picked.餐廳} · ${picked.類型}`;
+      historyEl.prepend(li);
+      if (noRepeat.checked) pool.splice(idx, 1);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      applyFilter();
+      resultEl.textContent = '已重置，可以重新抽選';
+    });
+
+    // 初始化
+    sel.value='__ALL__'; applyFilter();
+  </script>
+</body>
+</html>
